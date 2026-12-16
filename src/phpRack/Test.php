@@ -109,7 +109,7 @@ abstract class phpRack_Test
     }
 
     /**
-     * Create new instance of the class, using PHP absolute file name
+     * Create new instance of the class, using a relative test label
      *
      * @param $label string ID of the test, its label
      * @param $runner phpRack_Runner Instance of test runner
@@ -118,13 +118,7 @@ abstract class phpRack_Test
      */
     public static function factory($label, phpRack_Runner $runner)
     {
-        $fileName = $runner->getDir() . '/' . $label;
-        if (!file_exists($fileName)) {
-            throw new phpRack_Exception("File '{$fileName}' is not found");
-        }
-        if (!preg_match(phpRack_Runner::TEST_PATTERN, $fileName)) {
-            throw new phpRack_Exception("File '{$fileName}' is not named properly, can't run it");
-        }
+        $fileName = self::_resolveFileName($label, $runner->getDir());
         // fix for windows "\" path separator
         $fileName = preg_replace('/\\\\+/', '/', $fileName);
         // convert filename to class name, support also subdirs in tests dir
@@ -142,10 +136,38 @@ abstract class phpRack_Test
                 $className = $match[1];
             }
             if (!class_exists($className)) {
-                throw new phpRack_Exception("Class '{$className}' is not defined in '{$fileName}'");
+                throw new phpRack_Exception("Test class is not defined");
             }
         }
         return new $className($fileName, $runner);
+    }
+
+    /**
+     * Resolve a local test file without allowing labels to escape its directory.
+     *
+     * @param $label string Relative test label
+     * @param $dir string Test directory
+     * @return string Canonical file name
+     * @throws phpRack_Exception
+     */
+    protected static function _resolveFileName($label, $dir)
+    {
+        $label = str_replace('\\', '/', $label);
+        if (preg_match('~(^/|:|\x00|(?:^|/)\.\.?(?:/|$))~', $label)
+            || !preg_match(phpRack_Runner::TEST_PATTERN, $label)
+        ) {
+            throw new phpRack_Exception('Invalid test label');
+        }
+        $dir = realpath($dir);
+        if ($dir === false) {
+            throw new phpRack_Exception('Test directory is not available');
+        }
+        $dir = rtrim($dir, '/\\') . DIRECTORY_SEPARATOR;
+        $fileName = realpath($dir . $label);
+        if ($fileName === false || strpos($fileName, $dir) !== 0 || !is_file($fileName)) {
+            throw new phpRack_Exception('Test file is not available');
+        }
+        return $fileName;
     }
 
     /**

@@ -64,7 +64,7 @@ abstract class phpRack_Suite_Test extends phpRack_Test
     }
 
     /**
-     * Create new instance of the class, using PHP absolute file name
+     * Create new instance of the class, using a relative test label
      *
      * @param $label string ID of the test, its label
      * @param $runner phpRack_Runner Instance of test runner
@@ -73,13 +73,7 @@ abstract class phpRack_Suite_Test extends phpRack_Test
      */
     public static function factory($label, phpRack_Runner $runner)
     {
-        $fileName = PHPRACK_PATH . '/Suite/library/' . $label;
-        if (!file_exists($fileName)) {
-            throw new phpRack_Exception("File '{$fileName}' is not found");
-        }
-        if (!preg_match(phpRack_Runner::TEST_PATTERN, $fileName)) {
-            throw new phpRack_Exception("File '{$fileName}' is not named properly, can't run it");
-        }
+        $fileName = self::_resolveFileName($label, PHPRACK_PATH . '/Suite/library');
         // workaround against ZCA static code analysis
         eval('require_once $fileName;');
         // fix for Windows
@@ -93,7 +87,7 @@ abstract class phpRack_Suite_Test extends phpRack_Test
         // convert path to class name
         $className = 'phpRack_Suite_' . preg_replace('/\/+/', '_', $path);
         if (!class_exists($className)) {
-            throw new phpRack_Exception("Class '{$className}' is not defined in '{$fileName}'");
+            throw new phpRack_Exception("Test class is not defined");
         }
         return new $className($fileName, $runner);
     }
