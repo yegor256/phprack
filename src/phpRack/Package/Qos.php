@@ -43,8 +43,8 @@ class phpRack_Package_Qos extends phpRack_Package
      * )
      * </code>
      *
-     * <p>In this example, in total, there will be seven HTTP requests made. Every next
-     * HTTP request will get a URL from the 'scenario' array. When all requests
+     * <p>In this example, the entire 'scenario' array will be repeated seven times,
+     * making fourteen HTTP requests in total. When all requests
      * are finished their performance will be compared to <code>peakMs</code>
      * and <code>averageMs</code>.
      *
@@ -62,8 +62,9 @@ class phpRack_Package_Qos extends phpRack_Package
         require_once PHPRACK_PATH . '/Adapters/Url.php';
         $totalRequestsTime = 0;
         $requestsCompleted = 0;
+        $totalRequests = $options['testsTotal'] * count($options['scenario']);
         reset($options['scenario']);
-        while ($requestsCompleted < $options['testsTotal']) {
+        while ($requestsCompleted < $totalRequests) {
             $url = current($options['scenario']);
             if ($url === false) {
                 reset($options['scenario']);
@@ -91,7 +92,7 @@ class phpRack_Package_Qos extends phpRack_Package
             next($options['scenario']);
         }
         // check average queries time meets limit
-        $averageMs = intval($totalRequestsTime / $options['testsTotal'] * 1000);
+        $averageMs = intval($totalRequestsTime / $totalRequests * 1000);
         if ($averageMs < $options['averageMs']) {
             $this->_success("Average latency {$averageMs}ms");
         } else {
